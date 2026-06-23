@@ -1,171 +1,90 @@
-# ChurnGuard — Customer Churn Prediction Platform
+# ChurnGuard: Customer Churn Prediction Platform
 
-A **production-grade** machine learning platform for predicting telecom customer churn with explainable AI, interactive dashboard, and containerized deployment.
-
-![Python](https://img.shields.io/badge/Python-3.11-blue?logo=python)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green?logo=fastapi)
-![MLflow](https://img.shields.io/badge/MLflow-2.9+-orange?logo=mlflow)
-![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)
-
----
+This repository contains a customer churn prediction platform built using telecom subscriber data. The system implements a full machine learning pipeline from data ingestion and processing to model training, evaluation, and SHAP-based explainability. The trained models are served via a FastAPI backend, accompanied by an interactive frontend dashboard for real-time predictions.
 
 ## Features
 
-- **3 ML Models** — Logistic Regression, Random Forest, XGBoost with automatic best model selection
-- **SHAP Explainability** — Understand *why* customers churn with feature-level explanations
-- **Interactive Dashboard** — Premium dark-themed UI with real-time predictions and charts
-- **REST API** — FastAPI endpoints for single & batch predictions
-- **MLflow Tracking** — Full experiment tracking with metrics, parameters, and artifacts
-- **Docker Deployment** — One-command deployment with Docker Compose
+- **Multi-Model Pipeline:** Trains and evaluates Logistic Regression, Random Forest, and XGBoost models, automatically selecting the best performer based on ROC AUC.
+- **Feature Engineering:** Derives 7 domain-specific features (e.g., spending rates, service bundle count, and tenure groups) to improve classification performance.
+- **Explainable AI:** Integrates SHAP (Shapley Additive exPlanations) to explain global feature importance and individual prediction risks.
+- **REST API:** FastAPI backend providing endpoints for single and batch predictions, model metadata, and feature importances.
+- **Interactive Dashboard:** Simple HTML/CSS/JS interface using Chart.js to visualize churn probability, risk level, and top contributing factors.
+- **Experiment Tracking:** MLflow integration to log hyperparameters, training metrics, and model artifacts.
+- **Containerized Serving:** Docker and Docker Compose configuration for quick setup and deployment.
 
 ---
 
-## Architecture Diagram
+## Directory Structure
 
-```mermaid
-graph TB
-    subgraph Data Layer
-        A[Raw CSV Data] --> B[Data Ingestion]
-        B --> C[Feature Engineering]
-        C --> D[Data Processing]
-    end
-
-    subgraph ML Pipeline
-        D --> E[Model Training]
-        E --> F["Logistic Regression"]
-        E --> G["Random Forest"]
-        E --> H["XGBoost"]
-        F & G & H --> I[Model Evaluation]
-        I --> J[Best Model Selection]
-        J --> K[SHAP Explainability]
-    end
-
-    subgraph Serving Layer
-        J --> L["Model Artifacts (.joblib)"]
-        L --> M[FastAPI Backend]
-        M --> N["POST /api/predict"]
-        M --> O["POST /api/predict/batch"]
-        M --> P["GET /api/model/info"]
-        M --> Q["GET /api/model/features"]
-    end
-
-    subgraph Frontend
-        N & O & P & Q --> R[Dashboard UI]
-        R --> S[KPI Cards]
-        R --> T[Charts & Visualizations]
-        R --> U[Prediction Form]
-    end
-
-    subgraph MLOps
-        E --> V[MLflow Tracking]
-        V --> W[Experiment Logs]
-        V --> X[Model Registry]
-    end
-
-    style A fill:#6366f1,color:#fff
-    style M fill:#10b981,color:#fff
-    style R fill:#f59e0b,color:#fff
-    style V fill:#8b5cf6,color:#fff
-```
-
----
-
-## Data Flow Diagram
-
-```mermaid
-flowchart LR
-    subgraph Input
-        A[Customer Data<br/>21 Features] --> B{Data Ingestion}
-    end
-
-    subgraph Processing
-        B --> C[Schema Validation]
-        C --> D[Missing Value<br/>Imputation]
-        D --> E[Outlier Detection<br/>IQR Method]
-        E --> F[Feature Engineering<br/>+7 New Features]
-        F --> G[Encoding<br/>OneHot + Label]
-        G --> H[Scaling<br/>StandardScaler]
-    end
-
-    subgraph Training
-        H --> I[Stratified<br/>Train/Test Split]
-        I --> J[Train 3 Models]
-        J --> K[Evaluate Metrics<br/>Acc, Prec, Rec, F1, AUC]
-        K --> L[Select Best<br/>by ROC AUC]
-    end
-
-    subgraph Serving
-        L --> M[Save Model<br/>+ Preprocessor]
-        M --> N[FastAPI<br/>Load on Startup]
-        N --> O[Predict Endpoint]
-        O --> P[Churn Probability<br/>+ Risk Level<br/>+ Top Features]
-    end
-
-    style A fill:#6366f1,color:#fff
-    style L fill:#10b981,color:#fff
-    style P fill:#f59e0b,color:#fff
+```text
+churn-prediction-platform/
+├── api/                    # FastAPI web service
+│   ├── main.py             # Application entry point
+│   ├── routes.py           # API endpoints (predict, info, health)
+│   └── schemas.py          # Pydantic input/output schemas
+├── src/                    # Core machine learning library
+│   ├── data_ingestion.py   # Dataset profiling and loading
+│   ├── data_processing.py  # Outlier handling and column transformer pipelines
+│   ├── feature_engineering.py # Derived feature calculations
+│   ├── model_training.py   # Training logic for LR, RF, and XGBoost
+│   ├── model_evaluation.py # Metric calculations and diagnostic plots
+│   ├── explainability.py   # SHAP explainer utilities
+│   └── utils.py            # Configuration and logging helpers
+├── frontend/               # Dashboard assets (HTML, CSS, JS)
+├── scripts/                # Entry-point scripts for pipeline execution
+│   ├── generate_dataset.py # Synthetic data generation
+│   └── train_pipeline.py   # Main training orchestration script
+├── tests/                  # Pytest unit and integration tests
+├── Dockerfile
+├── docker-compose.yml
+└── requirements.txt
 ```
 
 ---
 
 ## Quick Start
 
-### 1. Clone & Install
+### Prerequisites
+- Python 3.10+
+- virtualenv (optional but recommended)
 
+### 1. Install Dependencies
 ```bash
+git clone https://github.com/AkashKhairal/churn-prediction-platform.git
 cd churn-prediction-platform
 pip install -r requirements.txt
 ```
 
-### 2. Train Models
-
+### 2. Run the Training Pipeline
+To generate the dataset, train all three models, run evaluations, compute SHAP values, and save the best model:
 ```bash
 python scripts/train_pipeline.py
 ```
+*Note: This automatically starts a local MLflow run if configured.*
 
-This will:
-- Generate a synthetic telecom dataset (7,043 customers)
-- Engineer 7 new features
-- Train 3 models with MLflow tracking
-- Evaluate and select the best model
-- Generate SHAP explanations
-- Save all artifacts to `models/`
-
-### 3. Start the API
-
+### 3. Start the API Server
 ```bash
 uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### 4. Open Dashboard
-
-Navigate to **http://localhost:8000/app** in your browser.
-
-### 5. API Docs
-
-Interactive API documentation at **http://localhost:8000/docs**
+### 4. Open the Dashboard
+Navigate to `http://localhost:8000/app` in your web browser.
 
 ---
 
-## Docker Deployment
+## API Endpoints
 
+- **`POST /api/predict`**: Predict churn risk for a single customer.
+- **`POST /api/predict/batch`**: Run batch predictions on multiple customers.
+- **`GET /api/model/info`**: Retrieve model metadata and training metrics.
+- **`GET /api/model/features`**: Get global feature importance rankings.
+- **`GET /api/health`**: Simple API health check.
+
+### Example Single Prediction Request
 ```bash
-# Build and run all services
-docker-compose up --build -d
-
-# Services:
-#   API:    http://localhost:8000
-#   MLflow: http://localhost:5000
-```
-
----
-
-## API Reference
-
-### Predict Churn — `POST /api/predict`
-
-```json
-{
+curl -X POST http://localhost:8000/api/predict \
+  -H "Content-Type: application/json" \
+  -d '{
     "gender": "Male",
     "SeniorCitizen": 0,
     "Partner": "Yes",
@@ -185,90 +104,22 @@ docker-compose up --build -d
     "PaymentMethod": "Electronic check",
     "MonthlyCharges": 70.35,
     "TotalCharges": 845.50
-}
+  }'
 ```
-
-**Response:**
-
-```json
-{
-    "churn_prediction": 1,
-    "churn_probability": 0.7234,
-    "churn_label": "Churn",
-    "risk_level": "High",
-    "top_features": [
-        {"feature": "Contract_Month-to-month", "importance": 0.6191},
-        {"feature": "tenure", "importance": 0.2247}
-    ]
-}
-```
-
-### Other Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/predict` | Single customer prediction |
-| `POST` | `/api/predict/batch` | Batch predictions |
-| `GET` | `/api/model/info` | Model metadata & metrics |
-| `GET` | `/api/model/features` | Feature importance data |
-| `GET` | `/api/health` | Health check |
 
 ---
 
-## Running Tests
-
+## Testing
+Run the test suite using pytest:
 ```bash
 python -m pytest tests/ -v
 ```
 
 ---
 
-## Project Structure
-
+## Docker Deployment
+Alternatively, deploy the API and dashboard using Docker Compose:
+```bash
+docker-compose up --build -d
 ```
-churn-prediction-platform/
-├── api/                    # FastAPI backend
-│   ├── main.py             # App entry point
-│   ├── schemas.py          # Pydantic models
-│   └── routes.py           # API endpoints
-├── src/                    # ML core
-│   ├── data_ingestion.py   # Data loading
-│   ├── data_processing.py  # Preprocessing pipeline
-│   ├── feature_engineering.py
-│   ├── model_training.py   # Train LR, RF, XGB
-│   ├── model_evaluation.py # Metrics & charts
-│   ├── explainability.py   # SHAP analysis
-│   └── utils.py            # Config & utilities
-├── frontend/               # Dashboard UI
-│   ├── index.html
-│   ├── style.css
-│   └── app.js
-├── scripts/                # Pipeline scripts
-│   ├── generate_dataset.py
-│   └── train_pipeline.py
-├── tests/                  # Unit & API tests
-├── models/                 # Saved artifacts
-├── data/raw/               # Dataset
-├── Dockerfile
-├── docker-compose.yml
-└── requirements.txt
-```
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| ML | scikit-learn, XGBoost, SHAP |
-| API | FastAPI, Uvicorn, Pydantic |
-| Frontend | HTML/CSS/JS, Chart.js |
-| Tracking | MLflow |
-| Deployment | Docker, Docker Compose |
-| Testing | pytest, httpx |
-
----
-
-## License
-
-MIT License
+The API will be available at `http://localhost:8000` and the MLflow dashboard at `http://localhost:5000`.

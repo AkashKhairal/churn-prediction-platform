@@ -51,3 +51,8 @@ data/raw/*.csv
 
 # Docker
 *.log
+
+# Local/AI Reports
+docs/generated/
+scripts/generate_docx_reports.py
+
